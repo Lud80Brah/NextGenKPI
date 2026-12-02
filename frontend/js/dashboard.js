@@ -1,7 +1,7 @@
 /**
  * Tableau de bord : une carte + un graphique Chart.js par variable active.
  * Chaque graphique se rafraîchit à la fréquence de SA variable.
- * La liste des variables est revérifiée toutes les 30 s (ajouts / modifications pris en compte).
+ * La liste des variables est revérifiée toutes les 30 s.
  */
 const graphiques = new Map(); // id variable -> { chart, timer }
 let signatureActuelle = "";
@@ -16,11 +16,11 @@ async function chargerTableau() {
   }
 
   // Si la configuration n'a pas changé, on ne reconstruit rien
-  const signature = JSON.stringify(variables.map((v) => [v.id, v.nom, v.frequence_s, v.unite, v.adresse_ip]));
+  const signature = JSON.stringify(variables.map((v) =>
+    [v.id, v.nom, v.frequence_s, v.unite, v.adresse_ip, v.adresse_automate]));
   if (signature === signatureActuelle) return;
   signatureActuelle = signature;
 
-  // Nettoyage des anciens graphiques
   graphiques.forEach((g) => { clearInterval(g.timer); g.chart.destroy(); });
   graphiques.clear();
   const grille = document.getElementById("grille");
@@ -33,6 +33,7 @@ async function chargerTableau() {
   }
 
   for (const v of variables) {
+    const adresse = v.adresse_automate || `${v.type_registre} ${v.adresse}`;
     const col = document.createElement("div");
     col.className = "col-12 col-lg-6";
     col.innerHTML = `
@@ -42,7 +43,7 @@ async function chargerTableau() {
             <div>
               <h2 class="h5 mb-0">${esc(v.nom)}</h2>
               <small class="text-muted">${esc(v.automate_nom)} · ${esc(v.adresse_ip)} ·
-                ${esc(v.type_registre)} ${v.adresse} · toutes les ${v.frequence_s} s</small>
+                ${esc(adresse)} · toutes les ${v.frequence_s} s</small>
             </div>
             <div class="valeur-actuelle" id="valeur-${v.id}">--</div>
           </div>
@@ -63,6 +64,7 @@ async function chargerTableau() {
           fill: true,
           tension: 0.3,
           pointRadius: 0,
+          stepped: v.type_donnee === "bool", // les booléens s'affichent en créneaux 0/1
         }],
       },
       options: {
@@ -72,7 +74,6 @@ async function chargerTableau() {
       },
     });
 
-    // Récupère les 60 dernières mesures et met à jour le graphique + la valeur actuelle
     const rafraichir = async () => {
       const zoneValeur = document.getElementById(`valeur-${v.id}`);
       try {

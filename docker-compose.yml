@@ -1,5 +1,11 @@
-# NextGenKPI - Services (pour l'instant : base de données seule)
+# =============================================================
+# NextGenKPI - Déploiement complet
+# Lancement : docker compose up -d --build
+# Accès     : http://<IP-du-serveur>   (API sur le port 3000)
+# =============================================================
 services:
+
+  # ---------- Base de données (image standard MariaDB) ----------
   db:
     image: mariadb:11.4
     container_name: nextgenkpi-db
@@ -10,15 +16,65 @@ services:
       MARIADB_USER: ${DB_USER}
       MARIADB_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "3306:3306"
+      - "3306:3306"                                # utile en dev ; à retirer en production
     volumes:
       - db_data:/var/lib/mysql                     # données persistantes
-      - ./database:/docker-entrypoint-initdb.d:ro  # scripts SQL d'init
+      - ./database:/docker-entrypoint-initdb.d:ro  # scripts SQL exécutés au 1er démarrage
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - nextgenkpi-net
+
+  # ---------- Backend (image construite avec notre Dockerfile) ----------
+  backend:
+    build: ./backend
+    container_name: nextgenkpi-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db                 # nom du service : résolu par le DNS interne de Docker
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      BACKEND_PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy  # attend que MariaDB soit prête
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # pour joindre un automate/simulateur lancé sur le PC hôte
+    networks:
+      - nextgenkpi-net
+
+  # ---------- Frontend (image standard Nginx) ----------
+  frontend:
+    image: nginx:1.27-alpine
+    container_name: nextgenkpi-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro  # Nginx sert nos fichiers HTML/CSS/JS
+    depends_on:
+      - backend
+    networks:
+      - nextgenkpi-net
+
+  # ---------- Simulateur Modbus (démo sans automate réel) ----------
+  simulateur:
+    build: ./simulateur
+    container_name: nextgenkpi-simulateur
+    restart: unless-stopped
+    networks:
+      - nextgenkpi-net
+
+networks:
+  nextgenkpi-net:
+    driver: bridge
 
 volumes:
   db_data:
