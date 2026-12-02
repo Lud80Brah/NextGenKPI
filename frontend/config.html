@@ -56,7 +56,7 @@
         <h2 class="h4 mb-3">Variables surveillées</h2>
         <div class="table-responsive">
           <table class="table table-hover">
-            <thead><tr><th>Nom</th><th>Automate</th><th>Registre</th><th>Type</th><th>Échelle</th>
+            <thead><tr><th>Nom</th><th>Automate</th><th>Adresse</th><th>Type</th><th>Échelle</th>
               <th>Unité</th><th>Fréquence</th><th>État</th><th></th></tr></thead>
             <tbody id="table-variables"></tbody>
           </table>
@@ -69,6 +69,24 @@
             <select id="v-automate" class="form-select" required></select></div>
           <div class="col-md-3"><label class="form-label small">Nom</label>
             <input id="v-nom" class="form-control" placeholder="Ex : Température four" required /></div>
+
+          <!-- Assistant d'adressage -->
+          <div class="col-12 mt-3"><span class="small fw-semibold">Assistant d'adressage</span>
+            <span class="small text-muted"> : tapez l'adresse automate, les champs Modbus se remplissent seuls.</span></div>
+          <div class="col-md-3"><label class="form-label small">Constructeur</label>
+            <select id="v-profil" class="form-select">
+              <option value="schneider">Schneider (M221 / M241 / M340)</option>
+              <option value="siemens">Siemens S7 (MB_SERVER)</option>
+            </select></div>
+          <div class="col-md-2"><label class="form-label small">Base MB_HOLD_REG</label>
+            <input id="v-base" type="number" class="form-control" value="0" min="0"
+                   title="Siemens : n° du premier %MW mappé sur le registre 0 (souvent 0)" /></div>
+          <div class="col-md-3"><label class="form-label small">Adresse automate</label>
+            <input id="v-adresse-automate" class="form-control" placeholder="%MW10, %MF20, %M5..." /></div>
+          <div class="col-md-4 d-flex align-items-end"><small id="v-conversion" class="mb-2"></small></div>
+
+          <!-- Paramètres Modbus (remplis par l'assistant, modifiables à la main) -->
+          <div class="col-12 mt-3"><span class="small fw-semibold">Paramètres Modbus</span></div>
           <div class="col-md-2"><label class="form-label small">Type de registre</label>
             <select id="v-registre" class="form-select">
               <option value="holding">Holding register</option>
@@ -76,19 +94,21 @@
               <option value="coil">Coil</option>
               <option value="discrete">Discrete input</option>
             </select></div>
-          <div class="col-md-2"><label class="form-label small">Adresse</label>
+          <div class="col-md-2"><label class="form-label small">Adresse Modbus</label>
             <input id="v-adresse" type="number" class="form-control" min="0" max="65535" required /></div>
+          <div class="col-md-1"><label class="form-label small">Bit</label>
+            <input id="v-bit" type="number" class="form-control" min="0" max="15" placeholder="–" /></div>
           <div class="col-md-2"><label class="form-label small">Type de donnée</label>
             <select id="v-type" class="form-select">
               <option value="int16">int16</option>
               <option value="uint16">uint16</option>
-              <option value="float32">float32</option>
+              <option value="float32">float32 (réel)</option>
               <option value="bool">bool</option>
             </select></div>
           <div class="col-md-2"><label class="form-label small">Facteur d'échelle</label>
             <input id="v-facteur" type="number" step="any" class="form-control" value="1" /></div>
-          <div class="col-md-2"><label class="form-label small">Unité</label>
-            <input id="v-unite" class="form-control" placeholder="°C, bar…" /></div>
+          <div class="col-md-1"><label class="form-label small">Unité</label>
+            <input id="v-unite" class="form-control" placeholder="°C" /></div>
           <div class="col-md-2"><label class="form-label small">Fréquence (s)</label>
             <input id="v-frequence" type="number" class="form-control" value="5" min="1" required /></div>
           <div class="col-md-2 d-flex align-items-end">
@@ -107,6 +127,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/adressage.js"></script>
   <script src="js/config.js"></script>
 </body>
 </html>

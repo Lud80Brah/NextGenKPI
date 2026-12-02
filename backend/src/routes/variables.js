@@ -17,7 +17,8 @@ function valider(b) {
 // L'ordre correspond aux "?" des requêtes SQL ci-dessous
 function champs(b) {
   return [
-    b.automate_id, b.nom, b.type_registre ?? "holding", b.adresse, b.type_donnee ?? "int16",
+    b.automate_id, b.nom, b.adresse_automate ?? null,
+    b.type_registre ?? "holding", b.adresse, b.bit ?? null, b.type_donnee ?? "int16",
     b.facteur_echelle ?? 1, b.unite ?? null, b.frequence_s ?? 5, b.actif ?? true,
   ];
 }
@@ -36,11 +37,12 @@ router.post("/", async (req, res) => {
   if (erreur) return res.status(400).json({ erreur });
 
   const r = await pool.query(
-    `INSERT INTO variables (automate_id, nom, type_registre, adresse, type_donnee,
-       facteur_echelle, unite, frequence_s, actif) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO variables (automate_id, nom, adresse_automate, type_registre, adresse, bit,
+       type_donnee, facteur_echelle, unite, frequence_s, actif)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     champs(b)
   );
-  await synchroniser(); // la nouvelle variable est surveillée immédiatement
+  await synchroniser();
   res.status(201).json({ id: r.insertId });
 });
 
@@ -50,8 +52,9 @@ router.put("/:id", async (req, res) => {
   if (erreur) return res.status(400).json({ erreur });
 
   const r = await pool.query(
-    `UPDATE variables SET automate_id = ?, nom = ?, type_registre = ?, adresse = ?, type_donnee = ?,
-       facteur_echelle = ?, unite = ?, frequence_s = ?, actif = ? WHERE id = ?`,
+    `UPDATE variables SET automate_id = ?, nom = ?, adresse_automate = ?, type_registre = ?, adresse = ?,
+       bit = ?, type_donnee = ?, facteur_echelle = ?, unite = ?, frequence_s = ?, actif = ?
+     WHERE id = ?`,
     [...champs(b), req.params.id]
   );
   if (r.affectedRows === 0) return res.status(404).json({ erreur: "Variable introuvable" });
